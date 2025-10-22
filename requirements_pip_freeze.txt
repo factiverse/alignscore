@@ -67,7 +67,7 @@ platformdirs==4.4.0
 preshed==3.0.10
 prompt-toolkit==3.0.52
 propcache==0.4.1
-protobuf==3.20.0
+protobuf==4.25.8
 psutil==7.1.1
 ptyprocess==0.7.0
 pure-eval==0.2.3
