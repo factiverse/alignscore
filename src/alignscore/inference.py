@@ -32,7 +32,7 @@ class Inferencer():
 
         self.nlg_eval_mode = None # bin, bin_sp, nli, nli_sp
         self.verbose = verbose
-    
+
     def inference_example_batch(self, premise: list, hypo: list):
         """
         inference a example,
@@ -48,7 +48,7 @@ class Inferencer():
         out_score = []
         for one_pre, one_hypo in tqdm(zip(premise, hypo), desc="Evaluating", total=len(premise), disable=(not self.verbose)):
             out_score.append(self.inference_per_example(one_pre, one_hypo))
-        
+
         return None, torch.tensor(out_score), None
 
     def inference_per_example(self, premise:str, hypo: str):
@@ -62,7 +62,7 @@ class Inferencer():
             """Yield successive n-sized chunks from lst."""
             for i in range(0, len(lst), n):
                 yield ' '.join(lst[i:i + n])
-        
+
         premise_sents = sent_tokenize(premise)
         premise_sents = premise_sents or ['']
 
@@ -78,19 +78,20 @@ class Inferencer():
             for j in range(len(hypo_sents)):
                 premise_sent_mat.append(premise_sents[i])
                 hypo_sents_mat.append(hypo_sents[j])
-        
+
         if self.nlg_eval_mode is not None:
             if self.nlg_eval_mode == 'nli_sp':
-                output_score = self.inference(premise_sent_mat, hypo_sents_mat)[2][:,0] ### use NLI head OR ALIGN head
+                output_score = self.inference(premise_sent_mat, hypo_sents_mat)[2][:,:] ### use NLI head OR ALIGN head
+                output_score = output_score.view(len(premise_sents), len(hypo_sents), 3).max(dim=0).values.mean(dim=0).tolist() ### sum or mean depends on the task/aspect
+                return output_score
             elif self.nlg_eval_mode == 'bin_sp':
                 output_score = self.inference(premise_sent_mat, hypo_sents_mat)[1] ### use NLI head OR ALIGN head
             elif self.nlg_eval_mode == 'reg_sp':
                 output_score = self.inference(premise_sent_mat, hypo_sents_mat)[0] ### use NLI head OR ALIGN head
-            
+
             output_score = output_score.view(len(premise_sents), len(hypo_sents)).max(dim=0).values.mean().item() ### sum or mean depends on the task/aspect
             return output_score
 
-        
         output_score = self.inference(premise_sent_mat, hypo_sents_mat)[2][:,0] ### use NLI head OR ALIGN head
         output_score = output_score.view(len(premise_sents), len(hypo_sents)).max(dim=0).values.mean().item() ### sum or mean depends on the task/aspect
 
@@ -106,7 +107,7 @@ class Inferencer():
         if isinstance(premise, str) and isinstance(hypo, str):
             premise = [premise]
             hypo = [hypo]
-        
+
         batch = self.batch_tokenize(premise, hypo)
         output_score_reg = []
         output_score_bin = []
@@ -119,20 +120,20 @@ class Inferencer():
                 model_output_reg = model_output.reg_label_logits.cpu()
                 model_output_bin = model_output.seq_relationship_logits # Temperature Scaling / 2.5
                 model_output_tri = model_output.tri_label_logits
-                
+
                 model_output_bin = self.softmax(model_output_bin).cpu()
                 model_output_tri = self.softmax(model_output_tri).cpu()
             output_score_reg.append(model_output_reg[:,0])
             output_score_bin.append(model_output_bin[:,1])
             output_score_tri.append(model_output_tri[:,:])
-        
+
         output_score_reg = torch.cat(output_score_reg)
         output_score_bin = torch.cat(output_score_bin)
         output_score_tri = torch.cat(output_score_tri)
-        
+
         if self.nlg_eval_mode is not None:
             if self.nlg_eval_mode == 'nli':
-                output_score_nli = output_score_tri[:,0]
+                output_score_nli = output_score_tri[:,:]
                 return None, output_score_nli, None
             elif self.nlg_eval_mode == 'bin':
                 return None, output_score_bin, None
@@ -141,9 +142,9 @@ class Inferencer():
             else:
                 ValueError("unrecognized nlg eval mode")
 
-        
+
         return output_score_reg, output_score_bin, output_score_tri
-    
+
     def inference_reg(self, premise, hypo):
         """
         inference a list of premise and hypo
@@ -154,7 +155,7 @@ class Inferencer():
         if isinstance(premise, str) and isinstance(hypo, str):
             premise = [premise]
             hypo = [hypo]
-        
+
         batch = self.batch_tokenize(premise, hypo)
         output_score = []
 
@@ -165,7 +166,7 @@ class Inferencer():
             output_score.append(model_output)
         output_score = torch.cat(output_score)
         return output_score
-    
+
     def batch_tokenize(self, premise, hypo):
         """
         input premise and hypos are lists
@@ -199,7 +200,7 @@ class Inferencer():
         out_score = []
         for one_pre, one_hypo in tqdm(zip(premise, hypo), desc="Evaluating SMART", total=len(premise)):
             out_score.append(self.smart_l(one_pre, one_hypo)[1] if self.smart_type == 'smart-l' else self.smart_n(one_pre, one_hypo)[1])
-        
+
         return None, torch.tensor(out_score), None
 
     def smart_l(self, premise, hypo):
@@ -212,7 +213,7 @@ class Inferencer():
             for j in range(len(hypo_sents)):
                 premise_sent_mat.append(premise_sents[i])
                 hypo_sents_mat.append(hypo_sents[j])
-        
+
         output_score = self.inference(premise_sent_mat, hypo_sents_mat)[2][:,0]
         output_score = output_score.view(len(premise_sents), len(hypo_sents))
 
@@ -227,7 +228,7 @@ class Inferencer():
                                         lcs[i][j-1]])
 
         return None, lcs[-1][-1] / len(premise_sents), None
-    
+
     def smart_n(self, premise, hypo):
         ### smart-n
         n_gram = 1
