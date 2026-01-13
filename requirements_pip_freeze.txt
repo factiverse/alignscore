@@ -1,6 +1,6 @@
 absl-py==2.3.1
 aiohappyeyeballs==2.6.1
-aiohttp==3.13.1
+aiohttp==3.13.3
 aiosignal==1.4.0
 alignscore @ file:///Users/pratuat/Repositories/python_packages/alignscore
 annotated-types==0.7.0
