@@ -1,6 +1,6 @@
 [project]
 name = "alignscore"
-version = "0.1.4"
+version = "0.1.5"
 authors = [
     { name = "Yuheng Zha", email = "yzha@ucsd.edu" },
     { name = "Yichi Yang", email = "yiy067@ucsd.edu" },
@@ -33,6 +33,9 @@ dependencies = [
     "pip>=25.0.1",
     "pandas>=2.0.3",
 ]
+
+[tool.uv]
+package = true
 
 [project.urls]
 "Homepage" = "https://github.com/yuh-zha/AlignScore"
